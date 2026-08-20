@@ -38,9 +38,9 @@
 ## formatter 实现
 
 - `utf8_no_bom.py` 将带 UTF-8 BOM 的文本文件转换为无 BOM UTF-8。
-- `to_crlf.py` 将文本文件换行统一为 CRLF。
+- `format_lines.py` 将文本文件换行统一为 LF；可通过 `--line-ending crlf` 显式转换为 CRLF，默认使用 LF，并支持 `--check` 检查。
 - `java_tabs.py` 将 Java 行首四空格缩进转换为 tab 缩进。
-- `java_single_final_blank_line.py` 将 Java 文件末尾统一为一个 CRLF，不保留额外空行。
+- `java_single_final_blank_line.py` 将 Java 文件末尾统一为一个 LF，不保留额外空行。
 - `remove_pycache.py` 删除项目中的 `__pycache__` 目录。
 
 ## Gradle 任务

@@ -21,7 +21,7 @@ def main() -> int:
         content = path.read_bytes()
         normalized = content.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
         converted = "\n".join(leading_spaces_to_tabs(line) for line in normalized.split("\n"))
-        converted = converted.replace("\n", "\r\n").encode("utf-8")
+        converted = converted.encode("utf-8")
 
         if converted != content:
             if not args.check:

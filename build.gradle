@@ -111,20 +111,20 @@ tasks.register("removeUtf8Bom", Exec) {
 	commandLine pythonCommand, formatterScript.call("utf8_no_bom.py")
 }
 
-tasks.register("formatCrlf", Exec) {
+tasks.register("formatLines", Exec) {
 	group = "formatting"
-	description = "Converts project text files to CRLF line endings."
+	description = "Converts project text files to LF line endings."
 	dependsOn "removeUtf8Bom"
 	mustRunAfter "removeUtf8Bom"
 	environment "PYTHONDONTWRITEBYTECODE", "1"
-	commandLine pythonCommand, formatterScript.call("to_crlf.py")
+	commandLine pythonCommand, formatterScript.call("format_lines.py"), "--line-ending", "lf"
 }
 
 tasks.register("formatJavaTabs", Exec) {
 	group = "formatting"
 	description = "Converts Java indentation to tabs."
-	dependsOn "formatCrlf"
-	mustRunAfter "formatCrlf"
+	dependsOn "formatLines"
+	mustRunAfter "formatLines"
 	environment "PYTHONDONTWRITEBYTECODE", "1"
 	commandLine pythonCommand, formatterScript.call("java_tabs.py")
 }
@@ -154,20 +154,20 @@ tasks.register("checkUtf8Bom", Exec) {
 	commandLine pythonCommand, formatterScript.call("utf8_no_bom.py"), "--check"
 }
 
-tasks.register("checkCrlf", Exec) {
+tasks.register("checkLines", Exec) {
 	group = "verification"
-	description = "Checks project text files for CRLF line endings."
+	description = "Checks project text files for LF line endings."
 	dependsOn "checkUtf8Bom"
 	mustRunAfter "checkUtf8Bom"
 	environment "PYTHONDONTWRITEBYTECODE", "1"
-	commandLine pythonCommand, formatterScript.call("to_crlf.py"), "--check"
+	commandLine pythonCommand, formatterScript.call("format_lines.py"), "--line-ending", "lf", "--check"
 }
 
 tasks.register("checkJavaTabs", Exec) {
 	group = "verification"
 	description = "Checks Java indentation."
-	dependsOn "checkCrlf"
-	mustRunAfter "checkCrlf"
+	dependsOn "checkLines"
+	mustRunAfter "checkLines"
 	environment "PYTHONDONTWRITEBYTECODE", "1"
 	commandLine pythonCommand, formatterScript.call("java_tabs.py"), "--check"
 }
