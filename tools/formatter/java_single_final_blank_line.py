@@ -7,8 +7,8 @@ def normalize_java_eof(content: bytes) -> bytes:
     normalized = content.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
     stripped = normalized.rstrip(b"\n")
     if not stripped:
-        return b"\r\n"
-    return stripped.replace(b"\n", b"\r\n") + b"\r\n"
+        return b"\n"
+    return stripped + b"\n"
 
 
 def main() -> int:
