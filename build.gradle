@@ -86,6 +86,7 @@ tasks.register("distZip", Zip) {
 	}
 	destinationDirectory = file("dist")
 	from(rootDir) {
+		into(rootDir.name)
 		include "data/**"
 		include "graphics/**"
 		include "jars/**"
