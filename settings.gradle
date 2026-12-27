@@ -3,25 +3,29 @@ import groovy.json.JsonParserType
 
 pluginManagement {
 	repositories {
-		maven { url "https://maven.aliyun.com/repository/gradle-plugin" }
+		maven { url = "https://maven.aliyun.com/repository/gradle-plugin" }
 	}
 }
 
 dependencyResolutionManagement {
 	repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
 	repositories {
-		maven { url "https://maven.aliyun.com/repository/public" }
-		maven { url "https://maven.aliyun.com/repository/jcenter" }
+		maven { url = "https://maven.aliyun.com/repository/public" }
+		maven { url = "https://maven.aliyun.com/repository/jcenter" }
 		mavenCentral()
 	}
 }
 
 def modInfoFile = file("mod_info.json")
-def modInfoText = modInfoFile.readLines("UTF-8")
-		.findAll { !it.trim().startsWith("#") }
-		.join("\n")
-def modInfo = new JsonSlurper()
-		.setType(JsonParserType.LAX)
-		.parseText(modInfoText)
+def modInfo = [:]
+if (modInfoFile.isFile()) {
+	def modInfoText = modInfoFile.readLines("UTF-8")
+			.findAll { !it.trim().startsWith("#") }
+			.join("\n")
+	modInfo = new JsonSlurper()
+			.setType(JsonParserType.LAX)
+			.parseText(modInfoText)
+}
 
+gradle.ext.modInfo = modInfo
 rootProject.name = modInfo.id ?: rootDir.name

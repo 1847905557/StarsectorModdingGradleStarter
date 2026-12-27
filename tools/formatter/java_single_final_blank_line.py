@@ -1,14 +1,6 @@
 import argparse
 
-from common import ROOT, iter_java_files
-
-
-def normalize_java_eof(content: bytes) -> bytes:
-    normalized = content.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-    stripped = normalized.rstrip(b"\n")
-    if not stripped:
-        return b"\n"
-    return stripped + b"\n"
+from common import ROOT, iter_text_files
 
 
 def main() -> int:
@@ -17,9 +9,8 @@ def main() -> int:
     args = parser.parse_args()
 
     changed = []
-    for path in iter_java_files():
-        content = path.read_bytes()
-        converted = normalize_java_eof(content)
+    for path, content, ending in iter_text_files(java_only=True):
+        converted = content.rstrip(b"\r\n") + ending
         if converted != content:
             if not args.check:
                 path.write_bytes(converted)

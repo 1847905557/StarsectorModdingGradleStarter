@@ -12,8 +12,15 @@ def main() -> int:
     args = parser.parse_args()
 
     changed = []
-    for path in iter_text_files():
-        content = path.read_bytes()
+    invalid = 0
+    for path, content, _ in iter_text_files():
+        try:
+            content.decode("utf-8")
+        except UnicodeDecodeError as error:
+            print(f"[Invalid UTF-8] {path.relative_to(ROOT)} at byte {error.start}: {error.reason}")
+            invalid += 1
+            continue
+
         if not content.startswith(UTF8_BOM):
             continue
 
@@ -25,7 +32,7 @@ def main() -> int:
         print(f"[UTF8 BOM] {path.relative_to(ROOT)}")
     action = "found" if args.check else "removed"
     print(f"UTF-8 BOM {action}: {len(changed)}")
-    return 1 if args.check and changed else 0
+    return 1 if invalid or (args.check and changed) else 0
 
 
 if __name__ == "__main__":

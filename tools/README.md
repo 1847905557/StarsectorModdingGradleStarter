@@ -25,30 +25,38 @@
 
 ### 项目源码规则
 
-此处根据规则文件逐行列举项目规则和功能。
+模板的 `ProjectRules.all()` 默认返回空列表。`projectRulesCheck` 仍解析正式源码并报告解析错误。
 
-需要接入项目规则时，在 `project/rules/` 中新增实现 `ProjectRule` 的规则类，并在 `ProjectRules.all()` 中返回该规则实例。规则运行入口、源码解析、类型求解、违规输出和 fixture 执行链路保持可用。
+1. 在 `checks/src/checks/project/rules/` 下实现 `ProjectRule`，实现类名以 `Rule` 结尾，使用 `public static final String NAME` 声明规则名。
+2. 在 `ProjectRules.all()` 中直接实例化并注册规则，在本节逐行登记规则文件名和职责。文件名用行内代码标记，省略目录。
+3. 在 `checks/fixtures/` 为每个正反例建立子目录。每个目录直接放置 Java 样例和 `expected-rules.txt`，违规样例列出预期规则名，合规样例用 `# covers: RuleName` 声明覆盖范围。
+4. 运行 `projectRulesFixtureCheck` 核对样例结果，运行 `projectRulesIntegrityCheck` 核对注册、覆盖与文档。自检规则由 `IntegrityRules.all()` 注册。
 
 ### 自检规则
 
-此处根据规则文件逐行列举自检规则和功能。
-
-需要接入检查器自检时，在 `integrity/rules/` 中新增实现 `IntegrityRule` 的规则类，并在 `IntegrityRules.all()` 中返回该规则实例。自检入口、输入模型和失败输出链路保持可用。
+- `RuleRegistrySyncRule.java`：检查项目源码规则文件和 `ProjectRules.all()` 注册表同步。
+- `FixtureIntegrityRule.java`：检查 fixture 目录形状、违规样例覆盖和 ok 样例覆盖。
+- `ReadmeRuleListSyncRule.java`：检查 README 中的项目源码规则列表同步。
 
 ## formatter 实现
 
-- `utf8_no_bom.py` 将带 UTF-8 BOM 的文本文件转换为无 BOM UTF-8。
-- `format_lines.py` 将文本文件换行统一为 LF；可通过 `--line-ending crlf` 显式转换为 CRLF，默认使用 LF，并支持 `--check` 检查。
-- `java_tabs.py` 将 Java 行首四空格缩进转换为 tab 缩进。
-- `java_single_final_blank_line.py` 将 Java 文件末尾统一为一个 LF，不保留额外空行。
+根目录 `tools/` 内的文本只参与编码和换行检查与修复。源码树中的同名目录照常参与 Java 格式检查与修复。
+
+- `common.py` 通过 Git 枚举已跟踪和未忽略的新文件，按 `.gitattributes` 统一判断文本类型与换行符。`-text` 文件跳过，`text` 文件按文本处理，`text=auto` 或未指定时跳过含 NUL 字节的文件。
+- `utf8_no_bom.py` 校验完整文本的 UTF-8 编码。非法字节按相对路径和字节偏移报告，文件保持原样。修复时仅移除合法文本开头的 BOM。
+- `format_lines.py` 默认使用 `auto`，逐文件读取 `eol`，未指定时使用 LF。`--line-ending lf` 或 `--line-ending crlf` 可强制指定，`--check` 只检查。
+- `java_tabs.py` 将 Java 行首四空格缩进转换为 tab 缩进，保留原换行符。
+- `java_single_final_blank_line.py` 按 `.gitattributes` 保留一个文件末尾换行符，移除额外空行。
 - `remove_pycache.py` 删除项目中的 `__pycache__` 目录。
 
 ## Gradle 任务
 
+- `checkFormatterGit`：检查 Git 命令和当前工作树，格式检查与修复任务自动执行。
 - `formatProject`：执行 formatter 并写入修复。
 - `verifyFormat`：执行 formatter 检查模式，不写入文件。
 - `projectRulesCheck`：执行项目 Java 静态规则。
-- `projectRulesFixtureCheck`：执行项目 Java 静态规则 fixture。
+- `projectRulesFixtureCheck`：执行项目静态规则 fixture。
 - `projectRulesIntegrityCheck`：聚合执行检查器自身完整性检查。
-- `fixProject`：格式化、编译并执行项目静态规则。
-- `verifyProject`：只检查格式、编译并执行项目静态规则。
+- `fixProject`：修复格式、编译 Java 并执行项目配置的验证任务。
+- `verifyProject`：检查格式、编译 Java 并执行项目配置的验证任务。
+- `distZip`：打包模组清单、运行 jar 和发布资源，输出至 `dist/`。

@@ -1,73 +1,49 @@
+import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-SKIP_DIRS = {".git", "graphics", "sounds", "tools", "__pycache__"}
-SKIP_EXTENSIONS = {
-    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tga", ".ico", ".psd",
-    ".ogg", ".wav", ".mp3", ".flac", ".wma",
-    ".jar", ".class", ".zip", ".7z", ".rar",
-}
+SKIP_DIRS = {".git", "graphics", "sounds", "__pycache__"}
 
 
-def load_gitignore_patterns() -> list[str]:
-    gitignore = ROOT / ".gitignore"
-    if not gitignore.is_file():
-        return []
-
-    patterns = []
-    for line in gitignore.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or line.startswith("!"):
+def iter_paths(java_only: bool) -> Iterator[Path]:
+    names = subprocess.check_output(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=ROOT,
+    )
+    for name in names.decode("utf-8").split("\0"):
+        if not name:
             continue
-        patterns.append(line)
-    return patterns
-
-
-GITIGNORE_PATTERNS = load_gitignore_patterns()
-
-
-def is_gitignored(path: Path) -> bool:
-    relative = path.relative_to(ROOT).as_posix()
-    for pattern in GITIGNORE_PATTERNS:
-        normalized = pattern.strip("/")
-        if not normalized:
+        relative = Path(name)
+        if any(part in SKIP_DIRS for part in relative.parts):
             continue
-
-        if pattern.endswith("/"):
-            if relative == normalized or relative.startswith(normalized + "/"):
-                return True
+        if java_only and (relative.parts[0] == "tools" or relative.suffix.lower() != ".java"):
             continue
+        path = ROOT / relative
+        if path.is_file() and not path.is_symlink():
+            yield relative
 
-        if "*" in normalized:
-            if Path(relative).match(normalized):
-                return True
+
+def iter_text_files(*, java_only: bool = False) -> Iterator[tuple[Path, bytes, bytes]]:
+    names = b"".join(path.as_posix().encode("utf-8") + b"\0" for path in iter_paths(java_only))
+    output = subprocess.check_output(
+        ["git", "check-attr", "-z", "--stdin", "text", "eol"],
+        cwd=ROOT,
+        input=names,
+    )
+
+    # Git returns a path, attribute and value for each requested attribute
+    fields = output.decode("utf-8").split("\0")[:-1]
+    for i in range(0, len(fields), 6):
+        name, _, text, _, _, eol = fields[i:i + 6]
+        if text == "unset":
             continue
 
-        if relative == normalized or relative.startswith(normalized + "/"):
-            return True
-    return False
-
-
-def should_skip(path: Path) -> bool:
-    return any(part in SKIP_DIRS for part in path.parts) or is_gitignored(path)
-
-
-def is_text_file(path: Path) -> bool:
-    return path.suffix.lower() not in SKIP_EXTENSIONS
-
-
-def iter_text_files():
-    for path in ROOT.rglob("*"):
-        if not path.is_file():
+        path = ROOT / name
+        content = path.read_bytes()
+        if text != "set" and b"\0" in content:
             continue
-        if should_skip(path):
-            continue
-        if is_text_file(path):
-            yield path
 
-
-def iter_java_files():
-    for path in ROOT.rglob("*.java"):
-        if not should_skip(path):
-            yield path
+        ending = b"\r\n" if eol == "crlf" else b"\n"
+        yield path, content, ending

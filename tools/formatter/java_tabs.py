@@ -1,6 +1,6 @@
 import argparse
 
-from common import ROOT, iter_java_files
+from common import ROOT, iter_text_files
 
 
 def leading_spaces_to_tabs(line: str) -> str:
@@ -17,10 +17,9 @@ def main() -> int:
     args = parser.parse_args()
 
     changed = []
-    for path in iter_java_files():
-        content = path.read_bytes()
-        normalized = content.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
-        converted = "\n".join(leading_spaces_to_tabs(line) for line in normalized.split("\n"))
+    for path, content, _ in iter_text_files(java_only=True):
+        lines = content.decode("utf-8").splitlines(keepends=True)
+        converted = "".join(leading_spaces_to_tabs(line) for line in lines)
         converted = converted.encode("utf-8")
 
         if converted != content:

@@ -1,2 +1,5 @@
+jars/*.jar
 .gradle/
+.gradle-user/
 build/
+dist/

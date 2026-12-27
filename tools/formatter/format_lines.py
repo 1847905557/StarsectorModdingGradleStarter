@@ -10,24 +10,25 @@ def format_lines(content: bytes, line_ending: bytes) -> bytes:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--line-ending", choices=("auto", "lf", "crlf"), default="auto")
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--line-ending", choices=("lf", "crlf"), default="lf")
     args = parser.parse_args()
-    line_ending = b"\n" if args.line_ending == "lf" else b"\r\n"
 
     changed = []
-    for path in iter_text_files():
-        content = path.read_bytes()
-        converted = format_lines(content, line_ending)
+    for path, content, ending in iter_text_files():
+        if args.line_ending != "auto":
+            ending = b"\r\n" if args.line_ending == "crlf" else b"\n"
+        converted = format_lines(content, ending)
         if converted != content:
             if not args.check:
                 path.write_bytes(converted)
-            changed.append(path)
+            changed.append((path, ending))
 
-    for path in changed:
-        print(f"[{args.line_ending.upper()}] {path.relative_to(ROOT)}")
+    for path, ending in changed:
+        label = "CRLF" if ending == b"\r\n" else "LF"
+        print(f"[{label}] {path.relative_to(ROOT)}")
     action = "needed" if args.check else "converted"
-    print(f"{args.line_ending.upper()} {action}: {len(changed)}")
+    print(f"Line endings {action}: {len(changed)}")
     return 1 if args.check and changed else 0
 
 
